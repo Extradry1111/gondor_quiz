@@ -1,0 +1,1038 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GondorFi Quiz</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;600;700&family=JetBrains+Mono:wght@700&display=swap');
+
+        :root {
+            --primary-white: #f5f5f5;
+            --primary-accent: #ffffff;
+            --bg-dark: #0a0a0a;
+            --bg-card: rgba(10, 10, 10, 0.95);
+            --text-primary: #ffffff;
+            --text-secondary: #d0d0d0;
+            --correct-color: #00d4ff;
+            --incorrect-color: #ff3366;
+            --border-radius: 18px;
+            --gondor-blue: #0066ff;
+            --gondor-cyan: #00d4ff;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Space Grotesk', sans-serif;
+            background: var(--bg-dark);
+            color: var(--text-primary);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+            overflow: hidden;
+        }
+
+        body::before {
+            content: '';
+            position: fixed;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle at 30% 50%, rgba(0, 212, 255, 0.08) 0%, transparent 50%),
+                        radial-gradient(circle at 70% 70%, rgba(0, 102, 255, 0.05) 0%, transparent 50%);
+            z-index: 0;
+            animation: bgShift 20s ease infinite;
+        }
+
+        @keyframes bgShift {
+            0%, 100% { transform: translate(0, 0); }
+            50% { transform: translate(20px, 20px); }
+        }
+
+        #particles-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 0;
+        }
+
+        #shooting-stars-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 0;
+        }
+
+        .quiz-container {
+            width: 100%;
+            max-width: 680px;
+            background: var(--bg-card);
+            border-radius: var(--border-radius);
+            box-shadow: 0 20px 60px rgba(0, 212, 255, 0.15);
+            border: 2px solid var(--gondor-cyan);
+            overflow: hidden;
+            position: relative;
+            z-index: 1;
+            animation: containerPulse 4s ease-in-out infinite;
+        }
+
+        @keyframes containerPulse {
+            0%, 100% { box-shadow: 0 20px 60px rgba(0, 212, 255, 0.15); }
+            50% { box-shadow: 0 30px 80px rgba(0, 212, 255, 0.25); }
+        }
+
+        .content-wrapper {
+            padding: 40px 35px;
+        }
+
+        .start-screen, .quiz-screen, .result-screen {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+            opacity: 0;
+            transition: opacity 0.5s, transform 0.5s;
+            transform: translateY(20px);
+        }
+
+        .screen-visible {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .quiz-screen, .result-screen { display: none; }
+
+        .logo-section {
+            margin-bottom: 30px;
+            position: relative;
+            height: 140px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .logo-img {
+            width: 120px;
+            height: 120px;
+            border-radius: 50%;
+            object-fit: contain;
+            border: 3px solid var(--gondor-cyan);
+            box-shadow: 0 8px 25px rgba(0, 212, 255, 0.3);
+            animation: logoFloat 3s ease-in-out infinite;
+            background: rgba(0, 102, 255, 0.05);
+            padding: 10px;
+        }
+
+        @keyframes logoFloat {
+            0%, 100% { transform: translateY(0px) scale(1); }
+            50% { transform: translateY(-12px) scale(1.05); }
+        }
+
+        .logo-glow {
+            position: absolute;
+            width: 140px;
+            height: 140px;
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(0, 212, 255, 0.25) 0%, transparent 70%);
+            animation: glowPulse 2s ease-in-out infinite;
+            top: 0;
+            left: 50%;
+            transform: translateX(-50%);
+        }
+
+        @keyframes glowPulse {
+            0%, 100% { transform: translateX(-50%) scale(1); opacity: 0.5; }
+            50% { transform: translateX(-50%) scale(1.2); opacity: 0.8; }
+        }
+
+        h1 {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 2.8rem;
+            color: var(--gondor-cyan);
+            margin-bottom: 12px;
+            text-shadow: 0 0 20px rgba(0, 212, 255, 0.4);
+            animation: titleGlow 3s ease-in-out infinite;
+            letter-spacing: 2px;
+        }
+
+        @keyframes titleGlow {
+            0%, 100% { text-shadow: 0 0 20px rgba(0, 212, 255, 0.2); }
+            50% { text-shadow: 0 0 30px rgba(0, 212, 255, 0.5); }
+        }
+
+        h2 {
+            font-size: 1.5rem;
+            margin-bottom: 20px;
+            color: var(--text-primary);
+        }
+
+        p {
+            font-size: 1rem;
+            color: var(--text-secondary);
+            margin-bottom: 28px;
+            line-height: 1.6;
+            max-width: 500px;
+        }
+
+        .btn {
+            background: var(--gondor-cyan);
+            color: var(--bg-dark);
+            border: none;
+            padding: 16px 40px;
+            font-size: 1rem;
+            font-weight: 600;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: all 0.3s;
+            text-transform: uppercase;
+            letter-spacing: 1.2px;
+            box-shadow: 0 8px 20px rgba(0, 212, 255, 0.3);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .btn::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle, rgba(255, 255, 255, 0.3) 0%, transparent 70%);
+            opacity: 0;
+            transition: opacity 0.5s;
+        }
+
+        .btn:hover::before {
+            opacity: 1;
+        }
+
+        .btn:hover {
+            transform: translateY(-3px) scale(1.05);
+            box-shadow: 0 12px 30px rgba(0, 212, 255, 0.5);
+            background: var(--gondor-blue);
+        }
+
+        .btn:active {
+            transform: translateY(-1px) scale(1.02);
+        }
+
+        .btn-group {
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+            justify-content: center;
+            margin-top: 20px;
+        }
+
+        #share-btn {
+            background: #1DA1F2;
+            color: white;
+            box-shadow: 0 8px 20px rgba(29, 161, 242, 0.3);
+        }
+
+        #share-btn:hover {
+            box-shadow: 0 12px 30px rgba(29, 161, 242, 0.5);
+            background: #1a8cd8;
+        }
+
+        .quiz-header {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 25px;
+            gap: 15px;
+        }
+
+        #question-counter, #timer {
+            background: rgba(0, 212, 255, 0.12);
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-weight: 600;
+            border: 1px solid var(--gondor-cyan);
+            font-size: 0.95rem;
+            animation: headerBounce 0.6s ease-out;
+            color: var(--gondor-cyan);
+        }
+
+        @keyframes headerBounce {
+            0% { transform: scale(0.8); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        #timer {
+            color: var(--correct-color);
+            font-weight: 700;
+            animation: timerPulse 1s ease-in-out infinite;
+        }
+
+        @keyframes timerPulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+        }
+
+        #question-text {
+            font-size: 1.4rem;
+            margin-bottom: 28px;
+            line-height: 1.5;
+            font-weight: 500;
+            animation: questionFade 0.6s ease-out;
+        }
+
+        @keyframes questionFade {
+            0% { opacity: 0; transform: translateY(10px); }
+            100% { opacity: 1; transform: translateY(0); }
+        }
+
+        .answers-grid {
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+        }
+
+        .answer-btn {
+            width: 100%;
+            background: rgba(0, 212, 255, 0.06);
+            border: 2px solid rgba(0, 212, 255, 0.15);
+            color: var(--text-primary);
+            padding: 18px 20px;
+            text-align: left;
+            font-size: 1rem;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            font-family: 'Space Grotesk', sans-serif;
+            font-weight: 500;
+            position: relative;
+            overflow: hidden;
+            animation: answerSlideIn 0.5s ease-out backwards;
+        }
+
+        @keyframes answerSlideIn {
+            0% { opacity: 0; transform: translateX(-20px); }
+            100% { opacity: 1; transform: translateX(0); }
+        }
+
+        .answer-btn:nth-child(1) { animation-delay: 0.05s; }
+        .answer-btn:nth-child(2) { animation-delay: 0.1s; }
+        .answer-btn:nth-child(3) { animation-delay: 0.15s; }
+        .answer-btn:nth-child(4) { animation-delay: 0.2s; }
+
+        .answer-btn::before {
+            content: attr(data-letter);
+            position: absolute;
+            left: 20px;
+            top: 50%;
+            transform: translateY(-50%);
+            font-weight: 700;
+            color: var(--gondor-cyan);
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 1.1rem;
+        }
+
+        .answer-btn::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(0, 212, 255, 0.1), transparent);
+            transition: left 0.5s;
+        }
+
+        .answer-btn:hover::after {
+            left: 100%;
+        }
+
+        .answer-btn span {
+            margin-left: 35px;
+            display: block;
+        }
+
+        .answer-btn:hover:not([disabled]) {
+            background: rgba(0, 212, 255, 0.15);
+            border-color: var(--gondor-cyan);
+            transform: translateX(8px) scale(1.02);
+            box-shadow: 0 4px 15px rgba(0, 212, 255, 0.2), inset 0 0 20px rgba(0, 212, 255, 0.08);
+        }
+
+        .answer-btn.correct {
+            background: rgba(0, 212, 255, 0.2);
+            border-color: var(--correct-color);
+            color: var(--correct-color);
+            font-weight: 600;
+            animation: correctPop 0.6s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+        }
+
+        @keyframes correctPop {
+            0% { transform: scale(1) rotate(0deg); }
+            50% { transform: scale(1.08) rotate(2deg); }
+            100% { transform: scale(1) rotate(0deg); }
+        }
+
+        .answer-btn.incorrect {
+            background: rgba(255, 51, 102, 0.2);
+            border-color: var(--incorrect-color);
+            color: var(--incorrect-color);
+            font-weight: 600;
+            animation: shake 0.5s ease;
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0) rotate(0deg); }
+            25% { transform: translateX(-8px) rotate(-1deg); }
+            75% { transform: translateX(8px) rotate(1deg); }
+        }
+
+        .answer-btn:disabled {
+            cursor: not-allowed;
+        }
+
+        .progress-bar-container {
+            width: 100%;
+            height: 8px;
+            background: rgba(0, 212, 255, 0.08);
+            border-radius: 8px;
+            margin-top: 30px;
+            overflow: hidden;
+            box-shadow: inset 0 0 10px rgba(0, 0, 0, 0.5);
+        }
+
+        #progress-bar {
+            width: 0%;
+            height: 100%;
+            background: linear-gradient(90deg, var(--gondor-cyan), var(--gondor-blue));
+            transition: width 0.5s ease-out;
+            border-radius: 8px;
+            box-shadow: 0 0 10px rgba(0, 212, 255, 0.6);
+            position: relative;
+        }
+
+        #progress-bar::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.4), transparent);
+            animation: shimmer 2s infinite;
+        }
+
+        @keyframes shimmer {
+            0% { transform: translateX(-100%); }
+            100% { transform: translateX(100%); }
+        }
+
+        #final-score {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 4.5rem;
+            color: var(--gondor-cyan);
+            margin: 15px 0;
+            text-shadow: 0 0 20px rgba(0, 212, 255, 0.4);
+            animation: scorePopIn 0.8s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+        }
+
+        @keyframes scorePopIn {
+            0% { transform: scale(0) rotate(-180deg); opacity: 0; }
+            100% { transform: scale(1) rotate(0deg); opacity: 1; }
+        }
+
+        .percentage-text {
+            font-size: 1.8rem;
+            font-weight: 700;
+            color: var(--gondor-cyan);
+            margin: 15px 0;
+            animation: percentageSlide 0.6s ease-out 0.3s backwards;
+        }
+
+        @keyframes percentageSlide {
+            0% { opacity: 0; transform: translateY(20px); }
+            100% { opacity: 1; transform: translateY(0); }
+        }
+
+        @media (max-width: 600px) {
+            .content-wrapper { padding: 30px 20px; }
+            h1 { font-size: 2.2rem; }
+            #final-score { font-size: 3.5rem; }
+            .btn-group { flex-direction: column; }
+            .btn-group .btn { width: 100%; }
+            .logo-img { width: 100px; height: 100px; }
+        }
+    </style>
+</head>
+<body>
+    <canvas id="particles-canvas"></canvas>
+    <canvas id="shooting-stars-canvas"></canvas>
+
+    <div class="quiz-container">
+        <div class="content-wrapper">
+            <!-- Start Screen -->
+            <div class="start-screen screen-visible" id="start-screen">
+                <div class="logo-section">
+                    <div class="logo-glow"></div>
+                    <img src="logo.png" alt="GondorFi Logo" class="logo-img">
+                </div>
+                <h1>GONDOR</h1>
+                <p>Test your knowledge on GondorFi - the DeFi layer for prediction markets. Master lending protocols, collateral mechanics, and the future of leveraged prediction trading on Polymarket.</p>
+                <button class="btn" id="start-btn">START QUIZ</button>
+            </div>
+
+            <!-- Quiz Screen -->
+            <div class="quiz-screen" id="quiz-screen">
+                <div class="quiz-header">
+                    <span id="question-counter"></span>
+                    <span id="timer"></span>
+                </div>
+                <h2 id="question-text"></h2>
+                <div class="answers-grid" id="answers-grid"></div>
+                <div class="progress-bar-container">
+                    <div id="progress-bar"></div>
+                </div>
+            </div>
+
+            <!-- Result Screen -->
+            <div class="result-screen" id="result-screen">
+                <h2>Quiz Complete!</h2>
+                <p id="score-text">Your Score</p>
+                <div id="final-score"></div>
+                <div class="percentage-text" id="percentage">0%</div>
+                <p id="score-message">Great job exploring GondorFi!</p>
+                <div class="btn-group">
+                    <button class="btn" id="restart-btn">PLAY AGAIN</button>
+                    <a href="#" target="_blank" class="btn" id="share-btn">SHARE</a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // GONDORFI QUIZ - 15 Verified Questions
+        const quizData = [
+            {
+                question: "What is GondorFi building?",
+                answers: [
+                    { text: "A DeFi layer for prediction markets with lending protocols", correct: true },
+                    { text: "A centralized exchange for derivatives", correct: false },
+                    { text: "A staking protocol for Ethereum", correct: false },
+                    { text: "An automated market maker", correct: false }
+                ]
+            },
+            {
+                question: "Which prediction market does GondorFi integrate with?",
+                answers: [
+                    { text: "Polymarket", correct: true },
+                    { text: "Augur", correct: false },
+                    { text: "Gnosis Protocol", correct: false },
+                    { text: "Uniswap", correct: false }
+                ]
+            },
+            {
+                question: "What led GondorFi's funding round announced in August?",
+                answers: [
+                    { text: "Maven11 Capital and Futuur", correct: true },
+                    { text: "a16z and Pantera Capital", correct: false },
+                    { text: "Coinbase Ventures and Paradigm", correct: false },
+                    { text: "Sequoia Capital and Kleiner Perkins", correct: false }
+                ]
+            },
+            {
+                question: "What does GondorFi's pooled lending model provide?",
+                answers: [
+                    { text: "Conservative haircuts and programmatic risk controls", correct: true },
+                    { text: "Unlimited leverage", correct: false },
+                    { text: "Direct peer-to-peer lending only", correct: false },
+                    { text: "No collateral requirements", correct: false }
+                ]
+            },
+            {
+                question: "What is the primary use case for borrowing against Polymarket positions?",
+                answers: [
+                    { text: "Achieving leverage to double down on conviction bets", correct: true },
+                    { text: "Converting positions to cash immediately", correct: false },
+                    { text: "Closing all open positions", correct: false },
+                    { text: "Paying trading fees", correct: false }
+                ]
+            },
+            {
+                question: "What protocol inspired GondorFi's peer-to-peer design?",
+                answers: [
+                    { text: "PolyLend - Polymarket's open-source prototype", correct: true },
+                    { text: "Aave lending protocol", correct: false },
+                    { text: "Compound Finance", correct: false },
+                    { text: "Curve Finance", correct: false }
+                ]
+            },
+            {
+                question: "What is a key difference between GondorFi and PolyLend?",
+                answers: [
+                    { text: "GondorFi uses a pooled model to reduce lender risk", correct: true },
+                    { text: "GondorFi only supports spot trading", correct: false },
+                    { text: "PolyLend uses pools, GondorFi doesn't", correct: false },
+                    { text: "GondorFi doesn't require collateral", correct: false }
+                ]
+            },
+            {
+                question: "What happens to collateral in a defaulted prediction bet with no repayment?",
+                answers: [
+                    { text: "The lender receives the position and rides it to resolution", correct: true },
+                    { text: "The collateral is liquidated immediately", correct: false },
+                    { text: "The position is automatically closed", correct: false },
+                    { text: "The borrower retains ownership", correct: false }
+                ]
+            },
+            {
+                question: "Who are the primary target users for GondorFi lending?",
+                answers: [
+                    { text: "Whales and market makers", correct: true },
+                    { text: "Small retail traders only", correct: false },
+                    { text: "Only sports bettors", correct: false },
+                    { text: "Exclusively long-term holders", correct: false }
+                ]
+            },
+            {
+                question: "What is a 'haircut' in GondorFi's lending model?",
+                answers: [
+                    { text: "Conservative collateral valuation to manage risk", correct: true },
+                    { text: "A fee paid to the platform", correct: false },
+                    { text: "A discount offered to borrowers", correct: false },
+                    { text: "A penalty for late repayment", correct: false }
+                ]
+            },
+            {
+                question: "What critical risk do traditional price-based liquidations have in prediction markets?",
+                answers: [
+                    { text: "Prediction bets can drop to zero instantly without warning", correct: true },
+                    { text: "They are too slow to execute", correct: false },
+                    { text: "They only work on Ethereum", correct: false },
+                    { text: "They require manual approval", correct: false }
+                ]
+            },
+            {
+                question: "What problem does GondorFi solve by pooling lenders?",
+                answers: [
+                    { text: "Distributes cliff risk across multiple lenders", correct: true },
+                    { text: "Eliminates all market risk", correct: false },
+                    { text: "Guarantees positive returns", correct: false },
+                    { text: "Removes the need for collateral", correct: false }
+                ]
+            },
+            {
+                question: "How do market makers use GondorFi loans according to the search results?",
+                answers: [
+                    { text: "To hedge exposures and arbitrage price discrepancies across venues", correct: true },
+                    { text: "To purchase only long-dated positions", correct: false },
+                    { text: "To close all their positions", correct: false },
+                    { text: "Only for tax purposes", correct: false }
+                ]
+            },
+            {
+                question: "What is one-click access in GondorFi's platform?",
+                answers: [
+                    { text: "Direct borrowing capability integrated within Polymarket interface", correct: true },
+                    { text: "Automatic position closing", correct: false },
+                    { text: "Instant settlement without confirmation", correct: false },
+                    { text: "Free premium features", correct: false }
+                ]
+            },
+            {
+                question: "What regulatory consideration does lending on prediction markets face?",
+                answers: [
+                    { text: "Potential classification as margin betting, raising regulatory concerns", correct: true },
+                    { text: "No regulatory oversight needed", correct: false },
+                    { text: "Only regulated in the EU", correct: false },
+                    { text: "Treated identically to spot trading", correct: false }
+                ]
+            }
+        ];
+
+        function shuffleArray(arr) {
+            const shuffled = [...arr];
+            for (let i = shuffled.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+            }
+            return shuffled;
+        }
+
+        quizData.forEach(q => {
+            q.answers = shuffleArray(q.answers);
+        });
+
+        const DOM = {
+            startScreen: document.getElementById('start-screen'),
+            quizScreen: document.getElementById('quiz-screen'),
+            resultScreen: document.getElementById('result-screen'),
+            startBtn: document.getElementById('start-btn'),
+            restartBtn: document.getElementById('restart-btn'),
+            shareBtn: document.getElementById('share-btn'),
+            questionText: document.getElementById('question-text'),
+            answersGrid: document.getElementById('answers-grid'),
+            questionCounter: document.getElementById('question-counter'),
+            progressBar: document.getElementById('progress-bar'),
+            timerEl: document.getElementById('timer'),
+            finalScoreEl: document.getElementById('final-score'),
+            percentageEl: document.getElementById('percentage'),
+            scoreMessageEl: document.getElementById('score-message')
+        };
+
+        let state = {
+            currentQuestion: 0,
+            score: 0,
+            timer: null,
+            timeLeft: 25
+        };
+
+        const TIME_PER_QUESTION = 25;
+
+        DOM.startBtn.addEventListener('click', startQuiz);
+        DOM.restartBtn.addEventListener('click', restartQuiz);
+
+        function startQuiz() {
+            state.currentQuestion = 0;
+            state.score = 0;
+            transitionScreen(DOM.startScreen, DOM.quizScreen);
+            showQuestion();
+        }
+
+        function showQuestion() {
+            if (state.currentQuestion >= quizData.length) {
+                showResults();
+                return;
+            }
+
+            state.timeLeft = TIME_PER_QUESTION;
+            const q = quizData[state.currentQuestion];
+            
+            DOM.questionText.textContent = q.question;
+            DOM.questionCounter.textContent = `Q${state.currentQuestion + 1}/${quizData.length}`;
+            DOM.answersGrid.innerHTML = '';
+
+            q.answers.forEach((answer, idx) => {
+                const btn = document.createElement('button');
+                const span = document.createElement('span');
+                span.textContent = answer.text;
+                
+                btn.className = 'answer-btn';
+                btn.dataset.letter = String.fromCharCode(65 + idx);
+                btn.appendChild(span);
+                
+                if (answer.correct) btn.dataset.correct = 'true';
+                btn.addEventListener('click', selectAnswer);
+                DOM.answersGrid.appendChild(btn);
+            });
+
+            updateProgressBar();
+            startTimer();
+        }
+
+        function startTimer() {
+            clearInterval(state.timer);
+            updateTimerDisplay();
+            state.timer = setInterval(() => {
+                state.timeLeft--;
+                updateTimerDisplay();
+                if (state.timeLeft <= 0) {
+                    clearInterval(state.timer);
+                    disableAllAnswers();
+                    setTimeout(nextQuestion, 1500);
+                }
+            }, 1000);
+        }
+
+        function updateTimerDisplay() {
+            DOM.timerEl.textContent = `${state.timeLeft}s`;
+        }
+
+        function selectAnswer(e) {
+            clearInterval(state.timer);
+            const btn = e.target.closest('.answer-btn');
+            const isCorrect = btn.dataset.correct === 'true';
+            
+            if (isCorrect) {
+                state.score++;
+                btn.classList.add('correct');
+            } else {
+                btn.classList.add('incorrect');
+            }
+
+            disableAllAnswers();
+            setTimeout(nextQuestion, 1500);
+        }
+
+        function disableAllAnswers() {
+            document.querySelectorAll('.answer-btn').forEach(btn => {
+                btn.disabled = true;
+                if (btn.dataset.correct === 'true') btn.classList.add('correct');
+            });
+        }
+
+        function nextQuestion() {
+            state.currentQuestion++;
+            showQuestion();
+        }
+
+        function updateProgressBar() {
+            const progress = (state.currentQuestion / quizData.length) * 100;
+            DOM.progressBar.style.width = `${progress}%`;
+        }
+
+        function showResults() {
+            updateProgressBar();
+            transitionScreen(DOM.quizScreen, DOM.resultScreen);
+            
+            const total = quizData.length;
+            const percentage = Math.round((state.score / total) * 100);
+            
+            DOM.finalScoreEl.textContent = `${state.score}/${total}`;
+            setTimeout(() => {
+                DOM.percentageEl.textContent = `${percentage}%`;
+            }, 200);
+
+            let message = '';
+            if (percentage >= 90) message = '⚡ GondorFi DeFi Master!';
+            else if (percentage >= 75) message = '🚀 Prediction Market Expert!';
+            else if (percentage >= 60) message = '📈 Strong Market Knowledge!';
+            else message = '📚 Keep Learning GondorFi!';
+            
+            DOM.scoreMessageEl.textContent = message;
+
+            const tweet = `I scored ${state.score}/${total} (${percentage}%) on the GondorFi Quiz! Testing my knowledge on DeFi lending for prediction markets. @gondorfi`;
+            DOM.shareBtn.href = `https://twitter.com/intent/tweet?text=${encodeURIComponent(tweet)}`;
+        }
+
+        function restartQuiz() {
+            transitionScreen(DOM.resultScreen, DOM.startScreen);
+        }
+
+        function transitionScreen(from, to) {
+            from.classList.remove('screen-visible');
+            setTimeout(() => {
+                from.style.display = 'none';
+                to.style.display = 'flex';
+                setTimeout(() => to.classList.add('screen-visible'), 10);
+            }, 300);
+        }
+
+        // ===== ENHANCED FLOATING STARS BACKGROUND =====
+        const canvas = document.getElementById('particles-canvas');
+        const ctx = canvas.getContext('2d', { alpha: true });
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+
+        let particles = [];
+        const particleCount = 50;
+        let starImage = null;
+
+        const starImg = new Image();
+        starImg.src = 'star.png';
+        starImg.onload = function() {
+            starImage = starImg;
+            initStars();
+        };
+        starImg.onerror = function() {
+            initStars();
+        };
+
+        class FloatingStar {
+            constructor() {
+                this.x = Math.random() * canvas.width;
+                this.y = Math.random() * canvas.height;
+                this.size = Math.random() * 50 + 15;
+                this.vx = (Math.random() - 0.5) * 0.12;
+                this.vy = (Math.random() - 0.5) * 0.08;
+                this.opacity = Math.random() * 0.5 + 0.15;
+                this.opacitySpeed = (Math.random() - 0.5) * 0.008;
+                this.rotation = Math.random() * Math.PI * 2;
+                this.rotationSpeed = (Math.random() - 0.5) * 0.015;
+                this.wobbleAmount = Math.random() * 2 + 0.5;
+                this.wobblePhase = Math.random() * Math.PI * 2;
+                this.wobbleSpeed = Math.random() * 0.02 + 0.01;
+            }
+
+            update() {
+                this.wobblePhase += this.wobbleSpeed;
+                const wobble = Math.sin(this.wobblePhase) * this.wobbleAmount;
+                
+                this.x += this.vx + wobble * 0.02;
+                this.y += this.vy + Math.cos(this.wobblePhase) * 0.01;
+                this.opacity += this.opacitySpeed;
+                this.rotation += this.rotationSpeed;
+
+                if (this.x > canvas.width + 150) this.x = -150;
+                if (this.x < -150) this.x = canvas.width + 150;
+                if (this.y > canvas.height + 150) this.y = -150;
+                if (this.y < -150) this.y = canvas.height + 150;
+
+                if (this.opacity > 0.85) this.opacitySpeed = -Math.abs(this.opacitySpeed) * 0.8;
+                if (this.opacity < 0.05) this.opacitySpeed = Math.abs(this.opacitySpeed) * 0.8;
+            }
+
+            draw() {
+                ctx.save();
+                ctx.globalAlpha = this.opacity;
+                ctx.translate(this.x, this.y);
+                ctx.rotate(this.rotation);
+
+                // Glow effect with Gondor cyan
+                const glowGradient = ctx.createRadialGradient(0, 0, 0, 0, 0, this.size / 1.5);
+                glowGradient.addColorStop(0, `rgba(0, 212, 255, ${this.opacity * 0.6})`);
+                glowGradient.addColorStop(1, `rgba(0, 212, 255, 0)`);
+                ctx.fillStyle = glowGradient;
+                ctx.fillRect(-this.size / 1.5, -this.size / 1.5, this.size * 1.5, this.size * 1.5);
+
+                if (starImage) {
+                    ctx.drawImage(starImage, -this.size / 2, -this.size / 2, this.size, this.size);
+                } else {
+                    drawStarShape(0, 0, 5, this.size / 2, this.size / 4);
+                }
+
+                ctx.restore();
+            }
+        }
+
+        function drawStarShape(cx, cy, spikes, outerRadius, innerRadius) {
+            let rot = Math.PI / 2 * 3;
+            let step = Math.PI / spikes;
+
+            ctx.beginPath();
+            ctx.moveTo(cx, cy - outerRadius);
+            for (let i = 0; i < spikes; i++) {
+                ctx.lineTo(cx + Math.cos(rot) * outerRadius, cy + Math.sin(rot) * outerRadius);
+                rot += step;
+                ctx.lineTo(cx + Math.cos(rot) * innerRadius, cy + Math.sin(rot) * innerRadius);
+                rot += step;
+            }
+            ctx.lineTo(cx, cy - outerRadius);
+            ctx.closePath();
+            ctx.fillStyle = 'rgba(0, 212, 255, 0.9)';
+            ctx.fill();
+        }
+
+        function initStars() {
+            particles = Array.from({ length: particleCount }, () => new FloatingStar());
+        }
+
+        function drawParticles() {
+            particles.forEach(star => {
+                star.update();
+                star.draw();
+            });
+        }
+
+        // ===== SHOOTING STARS =====
+        const shootingCanvas = document.getElementById('shooting-stars-canvas');
+        const shootingCtx = shootingCanvas.getContext('2d', { alpha: true });
+        shootingCanvas.width = window.innerWidth;
+        shootingCanvas.height = window.innerHeight;
+
+        let shootingStars = [];
+
+        class ShootingStar {
+            constructor() {
+                this.reset();
+            }
+
+            reset() {
+                this.x = Math.random() * shootingCanvas.width;
+                this.y = Math.random() * shootingCanvas.height * 0.7;
+                this.vx = (Math.random() + 0.5) * 3;
+                this.vy = (Math.random() + 0.5) * 2;
+                this.life = 1;
+                this.maxLife = Math.random() * 0.8 + 0.5;
+                this.length = Math.random() * 80 + 50;
+                this.width = Math.random() * 2 + 1;
+                this.angle = Math.atan2(this.vy, this.vx);
+            }
+
+            update() {
+                this.life -= 0.015;
+                this.x += this.vx;
+                this.y += this.vy;
+
+                if (this.life <= 0 || this.x > shootingCanvas.width + 200 || this.y > shootingCanvas.height + 200) {
+                    this.reset();
+                }
+            }
+
+            draw() {
+                if (this.life <= 0) return;
+
+                const alpha = Math.min(this.life, 1) * 0.8;
+                
+                shootingCtx.save();
+                shootingCtx.globalAlpha = alpha;
+                
+                // Main star trail with cyan glow
+                const gradient = shootingCtx.createLinearGradient(this.x, this.y, this.x - Math.cos(this.angle) * this.length, this.y - Math.sin(this.angle) * this.length);
+                gradient.addColorStop(0, `rgba(0, 212, 255, 1)`);
+                gradient.addColorStop(0.5, `rgba(0, 102, 255, 0.5)`);
+                gradient.addColorStop(1, `rgba(0, 212, 255, 0)`);
+                
+                shootingCtx.strokeStyle = gradient;
+                shootingCtx.lineWidth = this.width;
+                shootingCtx.lineCap = 'round';
+                shootingCtx.beginPath();
+                shootingCtx.moveTo(this.x, this.y);
+                shootingCtx.lineTo(this.x - Math.cos(this.angle) * this.length, this.y - Math.sin(this.angle) * this.length);
+                shootingCtx.stroke();
+
+                // Bright core
+                shootingCtx.fillStyle = `rgba(0, 212, 255, ${alpha * 0.9})`;
+                shootingCtx.beginPath();
+                shootingCtx.arc(this.x, this.y, 2, 0, Math.PI * 2);
+                shootingCtx.fill();
+
+                shootingCtx.restore();
+            }
+        }
+
+        function initShootingStars() {
+            shootingStars = Array.from({ length: 3 }, () => new ShootingStar());
+        }
+
+        function drawShootingStars() {
+            shootingStars.forEach(star => {
+                star.update();
+                star.draw();
+            });
+        }
+
+        // Main animation loop
+        function animateAll() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            shootingCtx.clearRect(0, 0, shootingCanvas.width, shootingCanvas.height);
+            
+            drawParticles();
+            drawShootingStars();
+            
+            requestAnimationFrame(animateAll);
+        }
+
+        window.addEventListener('resize', () => {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+            shootingCanvas.width = window.innerWidth;
+            shootingCanvas.height = window.innerHeight;
+        });
+
+        setTimeout(() => {
+            initShootingStars();
+            animateAll();
+        }, 100);
+    </script>
+</body>
+</html>
